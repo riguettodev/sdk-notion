@@ -33,14 +33,14 @@ class Databases:
 
             return response.json()
 
-    async def query_propriety(self, database_id, propriety_type, json_data = {}):
+    async def query_property(self, database_id, property_id, json_data = {}):
 
-        "Buscar as Páginas de um Banco de Dados filtrando por uma Propriedade"
+        "Buscar as Páginas de um Banco de Dados retornando apenas uma Propriedade (`filter_properties`)"
 
         async with httpx.AsyncClient(timeout=httpx.Timeout(30.0)) as client:
 
             response = await client.post(
-                f'https://api.notion.com/v1/databases/{database_id}/query?filter_properties={propriety_type}',
+                f'https://api.notion.com/v1/databases/{database_id}/query?filter_properties={property_id}',
                 headers = self._headers,
                 json    = json_data
             )

@@ -244,19 +244,20 @@ for task in tasks.results:
 ### Pages
 
 - `get(page_id)` - Buscar página por ID
-- `get_property(page_id, property_id)` - Buscar propriedade específica
-- `update_properties(page_id, properties)` - Atualizar propriedades de uma página
-- `create(parent, properties)` - Criar nova página
+- `get_property(page_id, property_name)` - Buscar propriedade específica
+- `update_properties(page_id, json_data)` - Atualizar propriedades de uma página
+- `create(json_data)` - Criar nova página
 
 ### Databases
 
 - `get(database_id)` - Buscar informações de uma database
-- `query(database_id, filter, sorts)` - Query com filtros e ordenação
-- `query_property(database_id, property_id)` - Query propriedade específica
-- `update(database_id, properties)` - Atualizar schema de database
+- `query(database_id, json_data)` - Query com filtros e ordenação
+- `query_property(database_id, property_id, json_data)` - Query retornando apenas a propriedade informada (`filter_properties`)
+- `update(database_id, json_data)` - Atualizar schema de database
 
 ### Blocks
 
+- `get(block_id)` - Buscar detalhes de um bloco
 - `get_children(block_id)` - Buscar blocos filhos de um bloco/página
 
 ---
@@ -265,11 +266,13 @@ for task in tasks.results:
 
 **Responses:**
 
-- `pages.Page`, `pages.Parent` - Estruturas de páginas
+- `pages.Page` - Estrutura de páginas
+- `blocks.Block`, `blocks.BlockList`, `blocks.Toggle` - Estruturas de blocos
+- `misc.Parent` - Parent de páginas e blocos
 - `databases.Query` - Resultados de queries
 - `users.User`, `users.Person`, `users.Bot` - Informações de usuários
 - `errors.Error` - Erros da API
-- `pages.properties.RichText` - Propriedade rich text
+- `properties.RichText` - Propriedade rich text
 
 **ORM:**
 
@@ -308,9 +311,12 @@ notion/
 │   │   ├── database/   # DatabasesContainer, SearchPageProperty
 │   │   └── properties/ # RichText e outros
 │   └── responses/      # Schemas de respostas da API
+│       ├── blocks/     # Block, BlockList, Toggle
 │       ├── databases/  # Query
 │       ├── errors/     # Error
-│       ├── pages/      # Page, Parent, properties
+│       ├── misc/       # Parent
+│       ├── pages/      # Page
+│       ├── properties/ # RichText
 │       └── users/      # User, Person, Bot
 └── types/              # Type definitions e exports
     ├── orm/            # Types do ORM

@@ -1,6 +1,6 @@
 from typing import Optional, Dict, Any
 from urllib.parse import unquote
-from ..extrators.Properties import PropertyExtractor as _PropertyExtractor
+from ..extractors.Properties import PropertyExtractor as _PropertyExtractor
 
 class _PageProperties(_PropertyExtractor):
 
