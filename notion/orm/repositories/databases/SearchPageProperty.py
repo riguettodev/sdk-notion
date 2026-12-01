@@ -1,9 +1,11 @@
-from typing import Optional, Literal, List
+from typing       import Optional, List
+from urllib.parse import unquote
+from pydantic     import validate_call
 from ....client               import get_client  as _get_client
 from ....schemas.orm.database import Schemas     as _schm
 from ....schemas.responses    import Schemas     as _schmResponses
-from ...common.QueryFilter import QueryFilter as _Filter, _NotionFilter
-from ...parsers            import Parser      as _parser
+from ...common.QueryFilter    import QueryFilter as _Filter, _NotionFilter
+from ...parsers.PageProperties import PageProperties as _PageProperties
 
 class SearchPageProperty:
 
@@ -11,40 +13,28 @@ class SearchPageProperty:
     # CUIDADO AO UTILIZAR!!
     ### [Bug Conhecido](https://community.latenode.com/t/notion-api-relation-property-showing-empty-array-despite-ui-showing-connected-pages/25780) na API do Notion impede retornos confiáveis em propriedades paginadas
     Ultimo teste : 2026-01-10
+
+    Busca as páginas da database (opcionalmente filtradas) retornando apenas uma propriedade de cada.
     """
 
     def __init__(self, database_id : str) -> None:
         self._database_id = database_id
         self.filter = _Filter
         self._filter_obj : Optional[_NotionFilter] = None
-        self._property_type = None
-    
+        self._property   : Optional[str] = None
+
+    @validate_call
+    def set_property(self,
+        name : str
+    ):
+        "Define a propriedade a ser retornada de cada página (nome ou ID)"
+        self._property = name
+        return self
+
     def set_filter(self,
-        property_type : Literal[
-            "unique_id",
-            "icon",
-            "title",
-            "number",
-            "checkbox",
-            "start_date",
-            "end_date",
-            #"relation",
-            "text",
-            "rich_text",
-            "select",
-            "multi_select",
-            "status",
-            "media",
-            "url",
-            "email",
-            "phone",
-            "person",
-            "place"
-        ],
         filter_obj : _NotionFilter
     ):
         "Define o filtro a ser usado na query"
-        self._property_type = property_type
         self._filter_obj = filter_obj
         return self
 
@@ -52,8 +42,8 @@ class SearchPageProperty:
         raw_response : bool = False
     ) -> List[_schm.SearchPageProperty]:
 
-        if not self._property_type:
-            raise TypeError("Filter is not fully defined")
+        if not self._property:
+            raise TypeError("Property is not defined")
 
         payload = {}
         if self._filter_obj:
@@ -61,33 +51,33 @@ class SearchPageProperty:
 
         client = _get_client()
 
-        query = await client.databases.query_propriety(
-            database_id    = self._database_id,
-            propriety_type = self._property_type,
-            json_data      = payload
+        query = await client.databases.query_property(
+            database_id = self._database_id,
+            property_id = self._property,
+            json_data   = payload
         )
 
         if query['object'] == 'error':
             error = _schmResponses.errors.Error(**query)
             raise KeyError(error.__dict__)
-        
-        results = query["results"]
 
-        pages = []
-        for page in results:
-            if raw_response:
-                page["properties"] = _parser.page_props(page = page)
-            pages.append(page)
-            
+        # `properties` vem indexado pelo nome, e cada propriedade traz seu ID (URL-encoded):
+        # busca pelos dois em vez de assumir que a resposta tem só a propriedade pedida
+        target = unquote(self._property)
+
         result = []
-        for page in pages:
-            prop_value = page["properties"]
-            if prop_value:
-                prop_value = list(prop_value.values())[0]
+        for page in query["results"]:
+
+            prop_value = None
+            for prop_name, prop_data in (page.get("properties") or {}).items():
+                if target in (prop_name, unquote(prop_data.get("id", ""))):
+                    prop_value = prop_data if raw_response else _PageProperties.extract(prop_data)
+                    break
+
             result.append(
                 _schm.SearchPageProperty(
                     page_id    = page["id"],
-                    prop_value = prop_value 
+                    prop_value = prop_value
                 )
             )
 

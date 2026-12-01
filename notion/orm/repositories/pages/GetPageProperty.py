@@ -10,7 +10,11 @@ class GetPageProperty:
     # CUIDADO AO UTILIZAR!!
     ### [Bug Conhecido](https://community.latenode.com/t/notion-api-relation-property-showing-empty-array-despite-ui-showing-connected-pages/25780) na API do Notion impede retornos confiáveis em propriedades paginadas
     Ultimo teste : 2026-01-10
+
+    Retorna `{<nome da propriedade>: <valor extraído>}`, `{}` se o valor for vazio, ou `None` se não houver dados.
     """
+
+    _LIST_TYPES = ("title", "rich_text", "relation")
 
     def __init__(self) -> None:
         self._pageid   : str
@@ -51,15 +55,26 @@ class GetPageProperty:
         if not prop_data:
             return None
 
-        if not raw_response:
+        if raw_response:
+            return prop_data[0]
 
-            result = _PageProperties.parse(
-                page = prop_data[0]
-            )
-        
+        # Em respostas paginadas (`object == "list"`), title / rich_text / relation vêm
+        # fragmentados em `results`, um `property_item` por segmento/relação, cada um com
+        # o valor como objeto único: junta tudo numa lista antes de extrair
+        prop_type = prop_data[0].get("type")
+        if getprop.get("object") == "list" and prop_type in self._LIST_TYPES:
+            prop = {
+                "type"    : prop_type,
+                prop_type : [item[prop_type] for item in prop_data]
+            }
         else:
+            prop = prop_data[0]
 
-            result = prop_data[0]
+        value = _PageProperties.extract(prop)
+        if value is None:
+            return {}
 
-        return result
+        # `property_item` não traz o nome da propriedade, só o ID (ex.: "title"),
+        # então o resultado é indexado pelo nome solicitado em `set_propname`
+        return {self._propname: value}
     

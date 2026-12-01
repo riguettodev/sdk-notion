@@ -1,6 +1,6 @@
 from typing import Any, Optional
 from pydantic import validate_call
-from ..extrators.Properties import PropertyExtractor
+from ..extractors.Properties import PropertyExtractor
 
 class _PageProperty(PropertyExtractor):
 
